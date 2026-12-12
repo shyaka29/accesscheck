@@ -27,6 +27,7 @@ class _Scanner(HTMLParser):
         self.label_depth = 0
         self.heading_level = 0
         self.html_seen = False
+        self.controls: list[tuple[str, str | None, bool, bool, int]] = []
         self.link_stack: list[dict[str, object]] = []
         self.button_stack: list[dict[str, object]] = []
 
@@ -51,16 +52,10 @@ class _Scanner(HTMLParser):
             if attrs.get("for"):
                 self.label_targets.add(attrs["for"])
         if tag in {"input", "select", "textarea"} and not (tag == "input" and attrs.get("type", "").casefold() == "hidden"):
-            if attrs.get("id") and self.label_depth:
-                self.label_targets.add(attrs["id"])
             named = any(attrs.get(name, "").strip() for name in ("aria-label", "aria-labelledby", "title"))
             if tag == "input" and attrs.get("type", "").casefold() == "image" and attrs.get("alt", "").strip():
                 named = True
-            control_id = attrs.get("id")
-            wrapped = self.label_depth > 0
-            associated = bool(control_id and control_id in self.label_targets)
-            if not named and not wrapped and not associated:
-                self.report("A11Y002", "error", "Form control has no explicit label, wrapping label, or accessible name.", element)
+            self.controls.append((element, attrs.get("id"), self.label_depth > 0, named, line))
         if tag == "img" and "alt" not in attrs:
             self.report("A11Y001", "error", "Image is missing an alt attribute; use descriptive text or alt=\"\" for decorative images.", element)
         if tag in {"a", "button"}:
@@ -112,6 +107,9 @@ def scan_html(path: Path) -> list[Finding]:
         raise ValueError(f"Could not parse {path}: {exc}") from exc
     if not parser.html_seen:
         parser.findings.append(Finding("A11Y008", "warning", "No html element was found; document language could not be checked.", str(path), 1, "document"))
+    for element, control_id, wrapped, named, line in parser.controls:
+        if not named and not wrapped and not (control_id and control_id in parser.label_targets):
+            parser.findings.append(Finding("A11Y002", "error", "Form control has no explicit label, wrapping label, or accessible name.", str(path), line, element))
     return parser.findings
 
 
