@@ -8,15 +8,17 @@ This is a source-level heuristic tool. It cannot replace testing with assistive 
 
 Requires Python 3.11 or newer.
 
-~~~powershell
+```powershell
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 py -m pip install -e .
 accesscheck .\site
 accesscheck .\site\index.html --format json --fail-on warning
-~~~
+```
 
-Use --fail-on error or --fail-on warning to make a pipeline return a nonzero status when findings meet that threshold. By default, findings are informational and the command exits successfully.
+Use `--fail-on error` or `--fail-on warning` to make a pipeline return a nonzero status when findings meet that threshold. By default, findings are informational and the command exits successfully.
+
+Run local checks with `python -m unittest discover -s tests -v`. CI checks Python 3.11 through 3.13 and builds a wheel.
 
 ## Roadmap
 
@@ -24,6 +26,8 @@ Use --fail-on error or --fail-on warning to make a pipeline return a nonzero sta
 - Add configurable severity and rule suppression
 - Add focused fixtures for malformed and nested HTML cases
 - Explore an optional browser-backed mode for rendered-page checks
+
+This is an AI-assisted project under active development. Review and understand the code before presenting it as your work.
 
 ## License
 
